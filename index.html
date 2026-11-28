@@ -173,13 +173,13 @@
   .slot-tekst { font-size: 1.05rem; color: var(--muted); margin-bottom: 1rem; }
   .slot form { text-align: left; }
   .slot-label { display: block; font-size: 1.1rem; font-weight: 800; margin-bottom: 0.35rem; }
-  .slot input[type=password], .slot input[type=text].zichtbaar {
+  .slot input[type=password], .slot input[type=text] {
     width: 100%; min-height: 3.4rem; padding: 0.5rem 0.75rem; font-size: 1.15rem; font-weight: 700;
     border: 3px solid #5c6670; border-radius: 0.7rem; background: #fff; color: #111; letter-spacing: 0.04em;
     -webkit-appearance: none; appearance: none; margin: 0 0 0.6rem;
   }
+  .slot input[readonly] { background: #f3f1eb; letter-spacing: 0; cursor: default; }
   .slot input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(13,92,99,0.25); }
-  .verborgen { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
   .slot .btn { margin-top: 0.4rem; }
   .btn:disabled { opacity: 0.6; cursor: default; }
   .slot-fout { margin-top: 0.8rem; font-size: 1.05rem; font-weight: 800; color: #8a1c14; background: #fdeceb;
@@ -293,10 +293,11 @@ function toonSlot() {
     <div class="slot-icon" aria-hidden="true">🔒</div>
     <h2 class="slot-titel">Medische app PMH</h2>
     <p class="slot-tekst">Vul je wachtwoord in om te openen.</p>
-    <form id="slotForm" autocomplete="on" novalidate>
-      <input class="verborgen" type="text" id="gebruikersnaam" name="username" value="PMH" autocomplete="username" tabindex="-1" aria-hidden="true">
-      <label class="slot-label" for="wachtwoord">Wachtwoord</label>
-      <input type="password" id="wachtwoord" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <form id="slotForm" method="post" action="./" autocomplete="on" novalidate>
+      <label class="slot-label" for="username">Gebruiker</label>
+      <input type="text" id="username" name="username" value="PMH" autocomplete="username" readonly autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label class="slot-label" for="password">Wachtwoord</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
       <button type="button" class="btn btn-secondary" id="toonBtn">Toon wachtwoord</button>
       <button type="submit" class="btn btn-primary" id="openBtn">Openen</button>
       <div class="slot-fout" id="slotFout" role="alert" aria-live="assertive"></div>
@@ -304,13 +305,13 @@ function toonSlot() {
     ${slotInfo ? `<div class="slot-info" role="status">${esc(slotInfo)}</div>` : ""}
     <p class="slot-klein">Je gegevens staan versleuteld op dit toestel en worden alleen met je wachtwoord geopend.</p>
   </section>`;
-  if (window.matchMedia && matchMedia("(pointer: fine)").matches) { const w = $("wachtwoord"); if (w) w.focus(); }
+  if (window.matchMedia && matchMedia("(pointer: fine)").matches) { const w = $("password"); if (w) w.focus(); }
 }
 function slotFout(tekst) { const f = $("slotFout"); if (!f) return; f.textContent = tekst; f.classList.toggle("zichtbaar", !!tekst); }
 
 async function openen(ev) {
   ev.preventDefault();
-  const veld = $("wachtwoord"), knop = $("openBtn");
+  const form = $("slotForm"), veld = $("password"), knop = $("openBtn");
   const ww = (veld.value || "").trim();
   slotFout("");
   if (!ww) { slotFout("Vul eerst je wachtwoord in."); veld.focus(); return; }
@@ -321,9 +322,11 @@ async function openen(ev) {
     const d = await ontsleutel(hdr, ww);
     if (!d || d.schemaVersie !== 1) { slotFout("Deze gegevens hebben een nieuwere indeling. Vernieuw de app en probeer opnieuw."); knop.disabled = false; knop.textContent = "Openen"; return; }
     DATA = d; mislukt = 0; slotInfo = "";
-    veld.value = "";
     raak();
-    if (location.hash !== "#/" && location.hash !== "") history.replaceState(null, "", location.pathname + location.search);
+    /* Wachtwoordveld niet leegmaken: Safari/iCloud-sleutelhanger ziet een geslaagde login
+       als het formulier (met ingevuld wachtwoord) verdwijnt na een navigatie. */
+    history.pushState({}, "", "./#open");
+    if (form) form.remove();
     render();
   } catch (e) {
     const msg = String(e && e.message);
@@ -334,7 +337,7 @@ async function openen(ev) {
     veld.value = ""; veld.type = "password"; $("toonBtn").textContent = "Toon wachtwoord";
     const wacht = Math.min(mislukt, 5);
     knop.textContent = "Even wachten…";
-    setTimeout(() => { const k = $("openBtn"); if (k) { k.disabled = false; k.textContent = "Openen"; } const w = $("wachtwoord"); if (w) w.focus(); }, wacht * 1000);
+    setTimeout(() => { const k = $("openBtn"); if (k) { k.disabled = false; k.textContent = "Openen"; } const w = $("password"); if (w) w.focus(); }, wacht * 1000);
   }
 }
 
@@ -588,7 +591,7 @@ function render() {
   const path = raw.startsWith("/") ? raw : "/" + raw;
   const m = path.match(/^\/(a|arts)\/([A-Za-z0-9_-]+)$/);
   let titel = "Medische app PMH", html = null, terug = false;
-  if (path === "/") { html = schermHome(); }
+  if (path === "/" || path === "/open") { html = schermHome(); }
   else if (m && m[1] === "a" && aandoening(m[2])) { const a = aandoening(m[2]); titel = a.naam; html = schermAandoening(a); terug = true; }
   else if (m && m[1] === "arts" && arts(m[2])) { const b = arts(m[2]); titel = b.kop || b.naam; html = schermArts(b); terug = true; }
   else { titel = "Niet gevonden"; terug = true; html = `<p class="intro">Deze pagina bestaat niet.</p><button type="button" class="linkish" data-go="#/">Terug naar het begin</button>`; }
@@ -610,7 +613,7 @@ document.addEventListener("click", async (e) => {
   const t = e.target;
   if (t.closest("#lockBtn")) { vergrendel(false); return; }
   if (t.closest("#toonBtn")) {
-    const w = $("wachtwoord"), knop = $("toonBtn");
+    const w = $("password"), knop = $("toonBtn");
     const toon = w.type === "password"; w.type = toon ? "text" : "password"; w.classList.toggle("zichtbaar", toon);
     knop.textContent = toon ? "Verberg wachtwoord" : "Toon wachtwoord"; return;
   }
