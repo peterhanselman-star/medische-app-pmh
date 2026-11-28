@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Medische app PMH">
+<meta name="theme-color" content="#0d5c63">
+<meta name="robots" content="noindex, nofollow">
+<title>Medische app PMH</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+  :root {
+    --bg: #efece6;
+    --card: #ffffff;
+    --ink: #161616;
+    --muted: #333333;
+    --line: #d4d0c8;
+    --accent: #0d5c63;
+    --accent-dark: #084247;
+    --banner-bg: #6b3a00;
+    --banner-fg: #fff8e8;
+    --ok: #1a5c32;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+    --radius: 0.85rem;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 25px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
+  }
+  button { font-family: inherit; color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  .chrome {
+    position: sticky; top: 0; z-index: 200;
+  }
+  .banner {
+    background: var(--banner-bg); color: var(--banner-fg);
+    text-align: center; font-weight: 800; font-size: 0.84rem;
+    letter-spacing: 0.01em; padding: 0.4rem 0.5rem;
+    padding-top: calc(0.4rem + env(safe-area-inset-top));
+    border-bottom: 3px solid #3d2100;
+    white-space: nowrap;
+  }
+  .top {
+    background: #f7f5f0;
+    border-bottom: 2px solid var(--line);
+    padding: 0.55rem 0.7rem 0.6rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .top h1 {
+    font-size: 1.2rem; font-weight: 800; line-height: 1.2;
+    flex: 1; min-width: 0; overflow-wrap: break-word;
+  }
+  .back {
+    flex: 0 0 auto;
+    min-height: 3rem; min-width: 4.6rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 1rem; font-weight: 800;
+    background: #fff; color: var(--accent-dark);
+    border: 2px solid var(--accent);
+    border-radius: 0.65rem;
+  }
+  .back:active { background: #e4f1f2; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0.8rem 0.7rem 2rem; }
+  .intro { font-size: 1rem; color: var(--muted); margin: 0 0 0.9rem; }
+  .section { font-size: 1.15rem; font-weight: 800; margin: 1.1rem 0 0.55rem; }
+  .section:first-of-type { margin-top: 0.2rem; }
+  .nav-btn {
+    display: flex; align-items: stretch; width: 100%;
+    text-align: left; background: var(--card);
+    border: 2px solid #cfcbc3; border-radius: var(--radius);
+    padding: 0; margin: 0 0 0.55rem; overflow: hidden;
+    box-shadow: var(--shadow); min-height: 4.4rem; cursor: pointer;
+  }
+  .nav-btn:active { background: #f3fafb; }
+  .nav-bar { width: 0.55rem; flex: 0 0 0.55rem; background: var(--accent); }
+  .nav-body { flex: 1; padding: 0.7rem 0.65rem 0.7rem 0.8rem; min-width: 0; }
+  .nav-title { display: block; font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
+  .nav-sub { display: block; font-size: 0.95rem; color: var(--muted); margin-top: 0.2rem; font-weight: 600; line-height: 1.3; }
+  .chev { flex: 0 0 1.8rem; display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; font-weight: 700; color: var(--accent-dark); padding-right: 0.4rem; }
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    padding: 0.85rem 0.9rem; margin: 0 0 0.7rem;
+    box-shadow: var(--shadow); border: 1px solid #e4e0d8;
+  }
+  .card h2 { font-size: 1.15rem; font-weight: 800; margin: 0 0 0.55rem; }
+  .kicker { font-size: 0.9rem; font-weight: 800; color: var(--accent-dark); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
+  .value { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .value small { font-size: 1rem; font-weight: 700; color: var(--muted); }
+  .note { font-size: 0.95rem; color: var(--muted); margin-top: 0.35rem; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.15rem 0.7rem;
+    padding: 0.55rem 0; border-bottom: 2px solid #eeeae3; }
+  .row:last-child { border-bottom: none; padding-bottom: 0; }
+  .row:first-of-type { padding-top: 0; }
+  .lbl { font-weight: 800; white-space: nowrap; }
+  .val { font-weight: 700; text-align: right; flex: 1 1 auto; }
+  .list-item { padding: 0.65rem 0; border-bottom: 2px solid #eeeae3; }
+  .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .list-item:first-of-type { padding-top: 0; }
+  .list-date { font-weight: 800; font-size: 1rem; }
+  .list-title { font-weight: 700; margin-top: 0.1rem; }
+  .list-txt { color: var(--muted); margin-top: 0.15rem; }
+  .actions { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.9rem 0 0.3rem; }
+  .btn {
+    display: block; width: 100%; min-height: 3.4rem;
+    padding: 0.7rem 0.8rem; font-size: 1.1rem; font-weight: 800;
+    border: none; border-radius: 0.7rem; cursor: pointer; line-height: 1.2;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:active { background: var(--accent-dark); }
+  .btn-secondary { background: #fff; color: var(--accent-dark); border: 2px solid var(--accent); }
+  .btn-secondary:active { background: #e4f1f2; }
+  .linkish {
+    display: block; width: 100%; text-align: left;
+    background: #e7f3f4; color: var(--accent-dark);
+    border: 2px solid #b7d5d7; border-radius: 0.7rem;
+    padding: 0.8rem 0.85rem; min-height: 3.4rem;
+    font-size: 1.05rem; font-weight: 800; cursor: pointer; line-height: 1.25;
+  }
+  .linkish:active { background: #d5eaec; }
+  .chart-wrap { width: 100%; overflow: hidden; margin: 0.4rem 0 0.2rem; }
+  .chart-wrap svg { display: block; width: 100%; height: auto; }
+  .tag {
+    display: inline-block; background: #fff3cc; color: #4a3000;
+    font-weight: 800; font-size: 0.8rem; padding: 0.1rem 0.4rem;
+    border-radius: 0.35rem; margin-left: 0.25rem; vertical-align: middle;
+  }
+  .footer-note { font-size: 0.9rem; color: var(--muted); margin-top: 1.2rem; text-align: center; }
+  .toast {
+    position: fixed; left: 0.7rem; right: 0.7rem; bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 300; background: #1a1a1a; color: #fff;
+    padding: 0.9rem 1rem; border-radius: 0.8rem; font-weight: 700; font-size: 1rem;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.25); display: none;
+  }
+  .toast.show { display: block; }
+  @media print {
+    .chrome, .banner, .top { position: static; }
+    .banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .back, .actions, .toast, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { break-inside: avoid; box-shadow: none; }
+    .print-only { display: block !important; }
+  }
+  .print-only { display: none; }
+  /* ===== Slot, vergrendelknop ===== */
+  .banner[hidden], .lockbar[hidden], .back[hidden] { display: none !important; }
+  body.ontgrendeld { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
+  .lockbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 250;
+    background: #f7f5f0; border-top: 2px solid var(--line);
+    padding: 0.5rem 0.7rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .lockbar .btn { max-width: 640px; margin: 0 auto; background: #24303b; color: #fff; min-height: 3.2rem; }
+  .lockbar .btn:active { background: #0f171e; }
+  .toast { bottom: calc(5.8rem + env(safe-area-inset-bottom)); }
+  .slot { background: var(--card); border: 1px solid #e4e0d8; border-radius: 1rem; box-shadow: var(--shadow);
+    padding: 1.4rem 1rem 1.2rem; margin-top: 0.6rem; text-align: center; }
+  .slot-icon { font-size: 3.2rem; line-height: 1; margin-bottom: 0.4rem; }
+  .slot-titel { font-size: 1.35rem; font-weight: 800; margin-bottom: 0.3rem; }
+  .slot-tekst { font-size: 1.05rem; color: var(--muted); margin-bottom: 1rem; }
+  .slot form { text-align: left; }
+  .slot-label { display: block; font-size: 1.1rem; font-weight: 800; margin-bottom: 0.35rem; }
+  .slot input[type=password], .slot input[type=text].zichtbaar {
+    width: 100%; min-height: 3.4rem; padding: 0.5rem 0.75rem; font-size: 1.15rem; font-weight: 700;
+    border: 3px solid #5c6670; border-radius: 0.7rem; background: #fff; color: #111; letter-spacing: 0.04em;
+    -webkit-appearance: none; appearance: none; margin: 0 0 0.6rem;
+  }
+  .slot input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(13,92,99,0.25); }
+  .verborgen { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  .slot .btn { margin-top: 0.4rem; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .slot-fout { margin-top: 0.8rem; font-size: 1.05rem; font-weight: 800; color: #8a1c14; background: #fdeceb;
+    border: 2px solid #b3261e; border-radius: 0.7rem; padding: 0.7rem 0.8rem; display: none; }
+  .slot-fout.zichtbaar { display: block; }
+  .slot-info { margin-top: 0.8rem; font-size: 1rem; font-weight: 700; color: #3d2f00; background: #fff6d6;
+    border: 2px solid #c9a227; border-radius: 0.7rem; padding: 0.6rem 0.8rem; text-align: left; }
+  .slot-klein { font-size: 0.85rem; color: var(--muted); margin-top: 1rem; text-align: center; }
+  .bron { font-size: 0.8rem; color: #4a4a4a; margin-top: 0.15rem; font-weight: 600; }
+  @media print { .lockbar, .slot { display: none !important; } body.ontgrendeld { padding-bottom: 0; } }
+</style>
+</head>
+<body>
+<div class="chrome">
+<div class="banner" id="banner" role="note" hidden>VOORBEELD – verzonnen gegevens</div>
+<header class="top">
+  <button type="button" class="back" id="backBtn" hidden data-go="#/">← Terug</button>
+  <h1 id="pageTitle">Medische app PMH</h1>
+</header>
+</div>
+<main class="wrap" id="app"></main>
+<div class="lockbar no-print" id="lockbar" hidden><button type="button" class="btn" id="lockBtn">🔒 Vergrendel</button></div>
+<div class="toast" id="toast" role="status"></div>
+<noscript><p style="padding:1rem;font-size:1.2rem">Deze app heeft JavaScript nodig.</p></noscript>
+
+<script>
+/* In dit bestand staan GEEN medische gegevens. Alles staat versleuteld in data.enc
+   (AES-256-GCM, sleutel uit je wachtwoord via PBKDF2-SHA256). Ontsleutelde gegevens
+   blijven alleen in het geheugen en verdwijnen bij vergrendelen. */
+const AUTO_LOCK_MS = 15 * 60 * 1000;
+const ITER_MIN = 600000;
+const MAANDEN = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const MND_KORT = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+
+let DATA = null;          // ontsleutelde gegevens, alleen in geheugen
+let HEADER = null;        // versleutelde header (niet geheim)
+let laadFout = false;
+let lastActivity = Date.now();
+let mislukt = 0;
+let slotInfo = "";
+
+/* ---------- hulpfuncties ---------- */
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function fmt(n, d) { return n.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function dp(iso) { const [j, m, d] = String(iso).split("-").map(Number); return { j, m, d }; }
+function datumLang(iso) { const x = dp(iso); return x.d + " " + MAANDEN[x.m - 1] + " " + x.j; }
+function datumKort(iso) { const x = dp(iso); return x.d + " " + MND_KORT[x.m - 1] + " " + x.j; }
+function maandJaar(iso) { const x = dp(iso); return MAANDEN[x.m - 1] + " " + x.j; }
+function vandaagIso() {
+  const t = new Date(Date.now());
+  return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+}
+function oplopend(a) { return (a || []).slice().sort((x, y) => String(x.datum).localeCompare(String(y.datum))); }
+function aflopend(a) { return oplopend(a).reverse(); }
+function eenheidTxt(e) { return !e ? "" : (e === "%" ? "%" : " " + e); }
+function waardeTxt(w, dec) {
+  if (typeof w === "number") return dec != null ? fmt(w, dec) : w.toLocaleString("nl-NL", { maximumFractionDigits: 2 });
+  return String(w);
+}
+function voorbeeld() { return !!(DATA ? DATA.voorbeeld : (HEADER && HEADER.voorbeeld)); }
+function arts(id) { return (DATA.behandelaars || []).find(b => b.id === id); }
+function aandoening(id) { return (DATA.aandoeningen || []).find(a => a.id === id); }
+function volgendeAfspraak(b) {
+  const v = vandaagIso();
+  return oplopend(b.afspraken).find(x => x.datum >= v) || null;
+}
+function afspraakTxt(x, kort) { return (kort ? datumKort(x.datum) : datumLang(x.datum)) + (x.tijd && !kort ? ", " + x.tijd : ""); }
+function titelArts(b) { return b.soort === "praktijk" ? b.naam : b.rol + " " + b.naam; }
+
+/* ---------- ontsleutelen (WebCrypto) ---------- */
+function b64naarBytes(s) { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+async function ontsleutel(hdr, wachtwoord) {
+  if (!hdr || hdr.v !== 1 || hdr.kdf !== "PBKDF2-SHA256") throw new Error("formaat");
+  if (!(hdr.iter >= ITER_MIN)) throw new Error("iteraties");
+  if (!(window.crypto && crypto.subtle)) throw new Error("crypto");
+  const enc = new TextEncoder();
+  const km = await crypto.subtle.importKey("raw", enc.encode(wachtwoord.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+  const sleutel = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: b64naarBytes(hdr.salt), iterations: hdr.iter, hash: "SHA-256" },
+    km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const alg = { name: "AES-GCM", iv: b64naarBytes(hdr.iv) };
+  if (hdr.aad) alg.additionalData = enc.encode(hdr.aad);
+  const klaar = await crypto.subtle.decrypt(alg, sleutel, b64naarBytes(hdr.ct));  // gooit bij fout wachtwoord
+  return JSON.parse(new TextDecoder().decode(klaar));
+}
+async function laadHeader() {
+  const r = await fetch("data.enc", { cache: "no-cache" });
+  if (!r.ok) throw new Error("http " + r.status);
+  return await r.json();
+}
+
+/* ---------- slotscherm ---------- */
+function toonSlot() {
+  $("banner").hidden = !voorbeeld();
+  $("lockbar").hidden = true;
+  document.body.classList.remove("ontgrendeld");
+  $("backBtn").hidden = true;
+  $("pageTitle").textContent = "Medische app PMH";
+  const app = $("app");
+  if (laadFout) {
+    app.innerHTML = `<section class="slot">
+      <div class="slot-icon" aria-hidden="true">🔒</div>
+      <h2 class="slot-titel">Medische app PMH</h2>
+      <div class="slot-fout zichtbaar" role="alert">De gegevens konden niet worden geladen. Controleer je internet en probeer het opnieuw.</div>
+      <button type="button" class="btn btn-primary" id="opnieuwBtn" style="margin-top:1rem">Opnieuw proberen</button>
+    </section>`;
+    return;
+  }
+  app.innerHTML = `<section class="slot">
+    <div class="slot-icon" aria-hidden="true">🔒</div>
+    <h2 class="slot-titel">Medische app PMH</h2>
+    <p class="slot-tekst">Vul je wachtwoord in om te openen.</p>
+    <form id="slotForm" autocomplete="on" novalidate>
+      <input class="verborgen" type="text" id="gebruikersnaam" name="username" value="PMH" autocomplete="username" tabindex="-1" aria-hidden="true">
+      <label class="slot-label" for="wachtwoord">Wachtwoord</label>
+      <input type="password" id="wachtwoord" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" class="btn btn-secondary" id="toonBtn">Toon wachtwoord</button>
+      <button type="submit" class="btn btn-primary" id="openBtn">Openen</button>
+      <div class="slot-fout" id="slotFout" role="alert" aria-live="assertive"></div>
+    </form>
+    ${slotInfo ? `<div class="slot-info" role="status">${esc(slotInfo)}</div>` : ""}
+    <p class="slot-klein">Je gegevens staan versleuteld op dit toestel en worden alleen met je wachtwoord geopend.</p>
+  </section>`;
+  if (window.matchMedia && matchMedia("(pointer: fine)").matches) { const w = $("wachtwoord"); if (w) w.focus(); }
+}
+function slotFout(tekst) { const f = $("slotFout"); if (!f) return; f.textContent = tekst; f.classList.toggle("zichtbaar", !!tekst); }
+
+async function openen(ev) {
+  ev.preventDefault();
+  const veld = $("wachtwoord"), knop = $("openBtn");
+  const ww = (veld.value || "").trim();
+  slotFout("");
+  if (!ww) { slotFout("Vul eerst je wachtwoord in."); veld.focus(); return; }
+  knop.disabled = true; knop.textContent = "Bezig met openen…";
+  let hdr = HEADER;
+  try { hdr = await laadHeader(); HEADER = hdr; } catch (e) { if (!hdr) { laadFout = true; toonSlot(); return; } }
+  try {
+    const d = await ontsleutel(hdr, ww);
+    if (!d || d.schemaVersie !== 1) { slotFout("Deze gegevens hebben een nieuwere indeling. Vernieuw de app en probeer opnieuw."); knop.disabled = false; knop.textContent = "Openen"; return; }
+    DATA = d; mislukt = 0; slotInfo = "";
+    veld.value = "";
+    raak();
+    if (location.hash !== "#/" && location.hash !== "") history.replaceState(null, "", location.pathname + location.search);
+    render();
+  } catch (e) {
+    const msg = String(e && e.message);
+    if (msg === "crypto") slotFout("Deze pagina moet via een beveiligde (https) verbinding geopend worden.");
+    else if (msg === "formaat" || msg === "iteraties") slotFout("De gegevensfile heeft een onbekend of onveilig formaat.");
+    else slotFout("Dit wachtwoord klopt niet. Probeer het nog eens.");
+    mislukt++;
+    veld.value = ""; veld.type = "password"; $("toonBtn").textContent = "Toon wachtwoord";
+    const wacht = Math.min(mislukt, 5);
+    knop.textContent = "Even wachten…";
+    setTimeout(() => { const k = $("openBtn"); if (k) { k.disabled = false; k.textContent = "Openen"; } const w = $("wachtwoord"); if (w) w.focus(); }, wacht * 1000);
+  }
+}
+
+function vergrendel(auto) {
+  DATA = null;
+  mislukt = 0;
+  slotInfo = auto ? "Automatisch vergrendeld na 15 minuten zonder gebruik." : "";
+  $("app").innerHTML = "";
+  document.title = "Medische app PMH";
+  const t = $("toast"); t.classList.remove("show"); t.textContent = "";
+  if (location.hash && location.hash !== "#/") history.replaceState(null, "", location.pathname + location.search);
+  render();
+}
+
+/* ---------- automatisch vergrendelen ---------- */
+function raak() { if (DATA) lastActivity = Date.now(); }
+function controleerSlot() { if (DATA && Date.now() - lastActivity > AUTO_LOCK_MS) vergrendel(true); }
+["pointerdown", "keydown", "touchstart", "scroll", "wheel"].forEach(n => window.addEventListener(n, raak, { capture: true, passive: true }));
+document.addEventListener("visibilitychange", controleerSlot);
+window.addEventListener("pageshow", controleerSlot);
+window.addEventListener("focus", controleerSlot);
+setInterval(controleerSlot, 5000);
+
+/* ---------- grafiek (inline SVG) ---------- */
+function niceScale(dataMin, dataMax, wantMin, wantMax) {
+  let min = wantMin != null ? wantMin : dataMin;
+  let max = wantMax != null ? wantMax : dataMax;
+  if (wantMin != null && dataMin < min) min = dataMin;
+  if (wantMax != null && dataMax > max) max = dataMax;
+  if (min === max) max = min + 1;
+  const allNonNeg = dataMin >= 0 && min >= 0;
+  const span = max - min;
+  if (wantMax == null || dataMax > wantMax) max = max + span * 0.08;
+  if ((wantMin == null || dataMin < wantMin) && !allNonNeg) min = min - span * 0.08;
+  if (allNonNeg) min = Math.max(0, min);
+  const raw = (max - min) / 4;
+  const pow = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const n = raw / pow;
+  const step = n >= 5 ? 5 * pow : n >= 2 ? 2 * pow : pow;
+  min = Math.floor(min / step) * step;
+  max = Math.ceil(max / step) * step;
+  if (allNonNeg && min < 0) min = 0;
+  if (max <= min) max = min + step;
+  const ticks = [];
+  const steps = Math.round((max - min) / step);
+  for (let i = 0; i <= steps; i++) ticks.push(Number((min + i * step).toFixed(6)));
+  return { min, max, ticks };
+}
+function labelVan(p, soort) {
+  const x = dp(p.datum);
+  return soort === "maand" ? MND_KORT[x.m - 1] + " ’" + String(x.j).slice(2) : x.d + " " + MND_KORT[x.m - 1];
+}
+function lineChart(punten, o) {
+  const W = 420, H = 300;
+  const pad = { l: 54, r: 40, t: 36, b: 80 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const vals = punten.map(p => p.waarde);
+  const sc = niceScale(Math.min(...vals), Math.max(...vals), o.min, o.max);
+  const n = punten.length, last = n - 1;
+  const x0 = pad.l + 18, xw = iw - 18;
+  const x = i => x0 + (n === 1 ? xw / 2 : (i / (n - 1)) * xw);
+  const y = v => pad.t + ih - ((v - sc.min) / (sc.max - sc.min)) * ih;
+  const kleur = o.kleur || "#0d5c63";
+  const dec = o.decimalen || 0;
+  const rooster = sc.ticks.map(v => {
+    const yy = y(v).toFixed(1);
+    return `<line x1="${pad.l}" y1="${yy}" x2="${W - pad.r}" y2="${yy}" stroke="#e6e2da" stroke-width="1.5"/>
+      <text x="${pad.l - 8}" y="${Number(yy) + 5}" text-anchor="end" font-size="17" font-weight="700" fill="#333">${fmt(v, dec)}</text>`;
+  }).join("");
+  const pad2 = (n > 10);
+  const stap = pad2 ? Math.ceil(n / 5) : 1;
+  const lijn = punten.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.waarde).toFixed(1)).join(" ");
+  const dots = punten.map((p, i) => {
+    const cx = x(i), cy = y(p.waarde);
+    let anker = "middle", lx = cx;
+    if (i === 0) { anker = "start"; lx = cx + 8; } else if (i === last) { anker = "end"; lx = cx - 2; }
+    const toonWaarde = !pad2 || i === last;
+    const toonLabel = !pad2 ? true : (i % stap === 0 || i === last);
+    const ly = H - (!pad2 ? (i % 2 === 0 ? 44 : 18) : 28);
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${pad2 ? 5 : 8}" fill="#fff" stroke="${kleur}" stroke-width="3"/>
+      ${toonWaarde ? `<text x="${lx.toFixed(1)}" y="${(cy - 14).toFixed(1)}" text-anchor="${anker}" font-size="18" font-weight="800" fill="#161616">${esc(fmt(p.waarde, dec))}</text>` : ""}
+      ${toonLabel ? `<text x="${cx.toFixed(1)}" y="${ly}" text-anchor="middle" font-size="16" font-weight="700" fill="#333">${esc(labelVan(p, o.labels))}</text>` : ""}`;
+  }).join("");
+  return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "Grafiek")}">
+    <rect width="${W}" height="${H}" fill="#fff"/>${rooster}
+    <path d="${lijn}" fill="none" stroke="${kleur}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+  </svg></div>`;
+}
+
+/* ---------- secties (volgens het datamodel in CONTEXT.md) ---------- */
+function bronRegel(b) { return b ? `<div class="bron">Bron: ${esc(b)}</div>` : ""; }
+function puntEenheid(p, s) { return p.eenheid || s.eenheid || ""; }
+
+function sectieGrafiek(s, a) {
+  const reeks = oplopend(s.reeks).filter(p => typeof p.waarde === "number").slice(-(s.maxPunten || 24));
+  if (!reeks.length) return `<div class="card"><h2>${esc(s.titel)}</h2><p class="note">Nog geen metingen.</p></div>`;
+  const laatste = reeks[reeks.length - 1];
+  const eh = puntEenheid(laatste, s);
+  let kop;
+  if (s.gemiddelde) {
+    const w = reeks.slice(-7);
+    const gem = w.reduce((t, p) => t + p.waarde, 0) / w.length;
+    kop = `${esc(fmt(gem, s.decimalen || 0))}${eh === "%" ? "%" : ""} <small>${eh === "%" ? "" : esc(eh) + " "}gemiddeld</small>`;
+  } else {
+    kop = `${esc(fmt(laatste.waarde, s.decimalen || 0))} <small>${esc(eh)} · ${esc(maandJaar(laatste.datum))}</small>`;
+  }
+  const kicker = (s.kicker || "") + (DATA.voorbeeld ? (s.kicker ? " · " : "") + "voorbeeld" : "");
+  const noot = (s.toelichting || "") + (DATA.voorbeeld ? " Alle punten zijn verzonnen." : "");
+  return `<div class="card">
+    ${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ""}
+    <h2>${esc(s.titel)}</h2>
+    <div class="value">${kop}</div>
+    ${lineChart(reeks, { kleur: a.kleur, min: s.as && s.as.min, max: s.as && s.as.max, decimalen: s.decimalen || 0, labels: s.labels, aria: s.titel + (DATA.voorbeeld ? ", verzonnen gegevens" : "") })}
+    ${noot.trim() ? `<p class="note">${esc(noot.trim())}</p>` : ""}
+    ${bronRegel(laatste.bron)}
+  </div>`;
+}
+function sectieLijst(s) {
+  const items = aflopend(s.reeks).slice(0, s.max || 5);
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${items.map(p =>
+    `<div class="list-item"><div class="list-date">${esc(datumLang(p.datum))}</div>
+     <div class="list-title">${esc(waardeTxt(p.waarde))}${esc(eenheidTxt(puntEenheid(p, s)))}</div>
+     ${p.opmerking ? `<div class="list-txt">${esc(p.opmerking)}</div>` : ""}${bronRegel(p.bron)}</div>`).join("") || `<p class="note">Nog geen metingen.</p>`}</div>`;
+}
+function sectieRijen(s) {
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.rijen || []).map(r =>
+    `<div class="row"><div class="lbl">${esc(r.label)}</div><div class="val">${esc(r.waarde)}</div></div>`).join("")}</div>`;
+}
+function sectieWaarden(s) {
+  const per = {};
+  oplopend(s.items).forEach(p => { per[p.naam] = p; });
+  const lijst = Object.keys(per).map(k => per[k]);
+  const nieuwste = lijst.reduce((m, p) => (p.datum > m ? p.datum : m), "");
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${lijst.map(p =>
+    `<div class="row"><div class="lbl">${esc(p.naam)}</div><div class="val">${esc(waardeTxt(p.waarde))}${esc(eenheidTxt(p.eenheid))}</div></div>`).join("")}
+    ${nieuwste ? `<p class="note">Laatste meting: ${esc(datumLang(nieuwste))}.</p>` : ""}</div>`;
+}
+function sectieMedicatie(s) {
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.items || []).map(m =>
+    `<div class="row"><div class="lbl">${esc(m.naam)}</div><div class="val">${esc([m.dosis, m.hoe].filter(Boolean).join(", "))}</div></div>`).join("")}
+    ${s.toelichting ? `<p class="note">${esc(s.toelichting)}</p>` : ""}</div>`;
+}
+function sectieNotities(s) {
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.regels || []).map(t => `<div class="list-item"><div class="list-txt">${esc(t)}</div></div>`).join("")}</div>`;
+}
+function lijstBrieven(items) {
+  return aflopend(items).map(it => `<div class="list-item"><div class="list-date">${esc(datumLang(it.datum))}</div>
+    <div class="list-title">${esc(it.titel)}</div><div class="list-txt">${esc(it.tekst)}</div>${bronRegel(it.bron)}</div>`).join("");
+}
+function sectieVerslagen(s) { return `<div class="card"><h2>${esc(s.titel)}</h2>${lijstBrieven(s.items)}</div>`; }
+
+function sectie(s, a) {
+  switch (s.type) {
+    case "grafiek": return sectieGrafiek(s, a);
+    case "lijst": return sectieLijst(s);
+    case "rijen": return sectieRijen(s);
+    case "waarden": return sectieWaarden(s);
+    case "medicatie": return sectieMedicatie(s);
+    case "notities": return sectieNotities(s);
+    case "verslagen": return sectieVerslagen(s);
+    default: return "";
+  }
+}
+
+/* ---------- schermen ---------- */
+function acties(onderwerp) {
+  return `<div class="actions no-print">
+    <button type="button" class="btn btn-primary" data-act="pdf" data-onderwerp="${esc(onderwerp)}">Maak PDF-rapport</button>
+    <button type="button" class="btn btn-secondary" data-act="delen" data-onderwerp="${esc(onderwerp)}">Delen</button>
+  </div>
+  <p class="note no-print">PDF: op de iPhone kies je in het afdrukvenster «Zet op iPhone» of «Bewaar als pdf». Delen opent het deelmenu van Apple (WhatsApp of mail). Op de computer zie je alleen een korte uitleg.</p>`;
+}
+function artsLink(b) {
+  const haar = b.geslacht === "v" ? "haar" : "zijn";
+  return `<button type="button" class="linkish" data-go="#/arts/${esc(b.id)}">Naar ${esc(b.rol)} ${esc(b.naam)} — bekijk ${haar} verslagen</button>`;
+}
+function printKop(titel) {
+  return `<p class="print-only note" style="margin-bottom:0.8rem">Rapport – ${esc(titel)}${DATA.voorbeeld ? " – voorbeeld, alle gegevens zijn verzonnen" : ""}. Gemaakt op ${esc(datumLang(vandaagIso()))}.</p>`;
+}
+
+function schermHome() {
+  const aand = (DATA.aandoeningen || []).map(a => {
+    const s = (a.secties || []).find(x => x.id === a.samenvatting);
+    let sub = "";
+    if (s) {
+      const r = oplopend(s.reeks); const l = r[r.length - 1];
+      if (l) sub = `${s.korteNaam || s.titel} ${waardeTxt(l.waarde, s.decimalen)}${eenheidTxt(puntEenheid(l, s))}`;
+    }
+    if (DATA.voorbeeld) sub += (sub ? " · " : "") + "voorbeeld";
+    return `<button type="button" class="nav-btn" data-go="#/a/${esc(a.id)}">
+      <span class="nav-bar" style="background:${esc(a.kleur || "#0d5c63")}"></span>
+      <span class="nav-body"><span class="nav-title">${esc(a.naam)}</span>${sub ? `<span class="nav-sub">${esc(sub)}</span>` : ""}</span>
+      <span class="chev">›</span></button>`;
+  }).join("");
+  const beh = (DATA.behandelaars || []).map(b => {
+    const delen = [];
+    if (b.subtitel) delen.push(b.subtitel);
+    else if ((b.aandoeningen || []).length) delen.push(b.aandoeningen.map(id => (aandoening(id) || {}).naam).filter(Boolean).join(", "));
+    if ((b.medicijnen || []).length) delen.push(b.medicijnen.length + " medicijnen op de lijst");
+    const v = volgendeAfspraak(b);
+    if (v) delen.push("volgende afspraak " + (b.geslacht === "v" && b.soort !== "praktijk" ? "bij haar " : "") + afspraakTxt(v, true));
+    let sub = delen.join(" · "); sub = sub.charAt(0).toUpperCase() + sub.slice(1);
+    return `<button type="button" class="nav-btn" data-go="#/arts/${esc(b.id)}">
+      <span class="nav-bar" style="background:${esc(b.kleur || "#0d5c63")}"></span>
+      <span class="nav-body"><span class="nav-title">${esc(titelArts(b))}</span>${sub ? `<span class="nav-sub">${esc(sub)}</span>` : ""}</span>
+      <span class="chev">›</span></button>`;
+  }).join("");
+  return `<p class="intro">Kies een aandoening of een behandelaar. Alles hangt aan elkaar: bij een aandoening staat de arts erbij, en bij de arts de bijbehorende gegevens.</p>
+    <h2 class="section">Aandoeningen</h2>${aand}
+    <h2 class="section">Behandelaars</h2>${beh}
+    ${DATA.voorbeeld ? `<p class="footer-note">Dit is een voorbeeldscherm. Er staan geen echte medische gegevens in.</p>` : ""}`;
+}
+
+function schermAandoening(a) {
+  const b = arts(a.behandelaar);
+  return printKop(a.naam) + (a.secties || []).map(s => sectie(s, a)).join("") + (b ? artsLink(b) : "") + acties(a.naam);
+}
+
+function schermArts(b) {
+  const wie = b.geslacht === "v" ? "haar" : "zijn";
+  const praktijk = b.soort === "praktijk";
+  const afs = oplopend(b.afspraken);
+  const v = volgendeAfspraak(b);
+  const eerder = afs.filter(x => x.datum < vandaagIso()).reverse();
+  let h = "";
+  if (!praktijk) h += `<p class="intro">${esc(b.naam)} is je ${esc(b.rol.toLowerCase())}. Hier vind je ${wie} contactgegevens, de volgende afspraak en ${wie} brieven.</p>`;
+  h += `<div class="card"><h2>Contact${DATA.voorbeeld ? " (voorbeeld)" : ""}</h2>${(b.contact || []).map(l => `<div class="list-txt" style="margin:0.15rem 0">${esc(l)}</div>`).join("")}</div>`;
+  h += `<div class="card"><h2>Volgende afspraak</h2>` + (v
+    ? `<div class="value" style="font-size:1.35rem">${esc(afspraakTxt(v))}</div>
+       <p class="note">${praktijk ? esc(v.omschrijving || "") : (b.geslacht === "v" ? "De afspraak is bij haar op de polikliniek." : "De afspraak is op de polikliniek.")}</p>`
+    : `<p class="note" style="margin-top:0">Geen afspraak gepland.</p>`) + `</div>`;
+  if (eerder.length) h += `<div class="card"><h2>Eerdere afspraken</h2>${eerder.map(x => `<div class="list-item"><div class="list-date">${esc(afspraakTxt(x))}</div><div class="list-txt">${esc(x.omschrijving || "")}</div></div>`).join("")}</div>`;
+  if ((b.medicijnen || []).length) h += `<div class="card"><h2>Huidige medicijnen</h2>${b.medicijnen.map(m =>
+    `<div class="list-item"><div class="list-title">${esc(m.naam)} ${esc(m.dosis || "")}</div><div class="list-txt">${esc(m.hoe || "")}</div>
+     ${m.sinds ? `<div class="list-txt">vanaf ${esc(maandJaar(m.sinds))}</div>` : ""}</div>`).join("")}</div>`;
+  if ((b.oefeningen || []).length) h += `<div class="card"><h2>Oefeningen</h2>${b.oefeningen.map(o =>
+    `<div class="list-item"><div class="list-title">${esc(o.naam)}</div><div class="list-txt">${esc(o.hoe || "")}</div></div>`).join("")}</div>`;
+  if ((b.brieven || []).length) h += `<div class="card"><h2>Brieven en verslagen</h2>${lijstBrieven(b.brieven)}</div>`;
+  (b.aandoeningen || []).forEach(id => { const a = aandoening(id); if (a) h += `<button type="button" class="linkish" data-go="#/a/${esc(a.id)}" style="margin-bottom:0.5rem">Naar aandoening ${esc(a.naam)}</button>`; });
+  if (praktijk && DATA.voorbeeld) h += `<p class="footer-note">Dit is voorbeeldinformatie, geen echt overzicht.</p>`;
+  return h;
+}
+
+/* ---------- router ---------- */
+function render() {
+  $("banner").hidden = !voorbeeld();
+  if (!DATA) { toonSlot(); return; }
+  document.body.classList.add("ontgrendeld");
+  $("lockbar").hidden = false;
+  const raw = (location.hash || "#/").replace(/^#/, "") || "/";
+  const path = raw.startsWith("/") ? raw : "/" + raw;
+  const m = path.match(/^\/(a|arts)\/([A-Za-z0-9_-]+)$/);
+  let titel = "Medische app PMH", html = null, terug = false;
+  if (path === "/") { html = schermHome(); }
+  else if (m && m[1] === "a" && aandoening(m[2])) { const a = aandoening(m[2]); titel = a.naam; html = schermAandoening(a); terug = true; }
+  else if (m && m[1] === "arts" && arts(m[2])) { const b = arts(m[2]); titel = b.kop || b.naam; html = schermArts(b); terug = true; }
+  else { titel = "Niet gevonden"; terug = true; html = `<p class="intro">Deze pagina bestaat niet.</p><button type="button" class="linkish" data-go="#/">Terug naar het begin</button>`; }
+  $("toast").classList.remove("show");
+  $("pageTitle").textContent = titel;
+  $("backBtn").hidden = !terug;
+  $("app").innerHTML = html;
+  window.scrollTo(0, 0);
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._tm); toast._tm = setTimeout(() => t.classList.remove("show"), 7000);
+}
+
+document.addEventListener("submit", (e) => { if (e.target && e.target.id === "slotForm") openen(e); });
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.closest("#lockBtn")) { vergrendel(false); return; }
+  if (t.closest("#toonBtn")) {
+    const w = $("wachtwoord"), knop = $("toonBtn");
+    const toon = w.type === "password"; w.type = toon ? "text" : "password"; w.classList.toggle("zichtbaar", toon);
+    knop.textContent = toon ? "Verberg wachtwoord" : "Toon wachtwoord"; return;
+  }
+  if (t.closest("#opnieuwBtn")) {
+    laadFout = false; try { HEADER = await laadHeader(); } catch (_) { laadFout = true; } render(); return;
+  }
+  const go = t.closest("[data-go]");
+  if (go) { e.preventDefault(); location.hash = go.getAttribute("data-go"); return; }
+  const act = t.closest("[data-act]");
+  if (!act || !DATA) return;
+  const onderwerp = act.getAttribute("data-onderwerp") || "";
+  if (act.getAttribute("data-act") === "pdf") {
+    document.title = "Rapport " + onderwerp + " – Medische app PMH";
+    toast("Het afdrukvenster gaat open. Kies «Bewaar als pdf» of print. Daarna kom je terug in de app.");
+    setTimeout(() => { window.print(); document.title = "Medische app PMH"; }, 350);
+    return;
+  }
+  if (act.getAttribute("data-act") === "delen") {
+    const tekst = "Rapport " + onderwerp + " uit Medische app PMH." + (DATA.voorbeeld ? " Let op: dit zijn verzonnen gegevens." : "");
+    if (navigator.share) {
+      try { await navigator.share({ title: "Medische app PMH", text: tekst }); }
+      catch (err) { if (err && err.name !== "AbortError") toast("Delen is gestopt. Op de iPhone werkt dit via het deelmenu van Apple, naar WhatsApp of mail."); }
+    } else {
+      toast("Delen werkt op iPhone en iPad via het deelmenu van Apple, naar WhatsApp of mail. Op deze computer is dat niet beschikbaar.");
+    }
+  }
+});
+window.addEventListener("hashchange", render);
+
+/* ---------- start ---------- */
+(async function start() {
+  render();                                   // slotscherm (of laadfout)
+  try { HEADER = await laadHeader(); laadFout = false; } catch (_) { laadFout = !HEADER; }
+  if (!DATA) render();
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
