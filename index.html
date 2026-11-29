@@ -189,6 +189,12 @@
     border: 2px solid #c9a227; border-radius: 0.7rem; padding: 0.6rem 0.8rem; text-align: left; }
   .slot-klein { font-size: 0.85rem; color: var(--muted); margin-top: 1rem; text-align: center; }
   .bron { font-size: 0.8rem; color: #4a4a4a; margin-top: 0.15rem; font-weight: 600; }
+  .leeg { font-size: 0.95rem; color: var(--muted); margin: 0; font-style: italic; }
+  details.alle { margin-top: 0.7rem; border-top: 2px solid #eeeae3; padding-top: 0.55rem; }
+  details.alle summary { font-weight: 800; font-size: 0.95rem; cursor: pointer; color: var(--ink, #1a1a1a); min-height: 44px; display: flex; align-items: center; }
+  details.alle .list-item { padding: 0.45rem 0; }
+  .row-sub { flex-basis: 100%; }
+  @media print { details.alle { display: block; } details.alle summary { display: none; } }
   @media print { .lockbar, .slot { display: none !important; } body.ontgrendeld { padding-bottom: 0; } }
 </style>
 </head>
@@ -248,6 +254,7 @@ function volgendeAfspraak(b) {
   return oplopend(b.afspraken).find(x => x.datum >= v) || null;
 }
 function afspraakTxt(x, kort) { return (kort ? datumKort(x.datum) : datumLang(x.datum)) + (x.tijd && !kort ? ", " + x.tijd : ""); }
+function bezit(b) { return b.geslacht === "v" ? "haar" : b.geslacht === "m" ? "zijn" : "de"; }
 function titelArts(b) { return b.soort === "praktijk" ? b.naam : b.rol + " " + b.naam; }
 
 /* ---------- ontsleutelen (WebCrypto) ---------- */
@@ -384,7 +391,7 @@ function niceScale(dataMin, dataMax, wantMin, wantMax) {
   const ticks = [];
   const steps = Math.round((max - min) / step);
   for (let i = 0; i <= steps; i++) ticks.push(Number((min + i * step).toFixed(6)));
-  return { min, max, ticks };
+  return { min, max, ticks, step };
 }
 function labelVan(p, soort) {
   const x = dp(p.datum);
@@ -402,23 +409,41 @@ function lineChart(punten, o) {
   const y = v => pad.t + ih - ((v - sc.min) / (sc.max - sc.min)) * ih;
   const kleur = o.kleur || "#0d5c63";
   const dec = o.decimalen || 0;
+  const tickDec = sc.step >= 1 ? 0 : dec;
   const rooster = sc.ticks.map(v => {
     const yy = y(v).toFixed(1);
     return `<line x1="${pad.l}" y1="${yy}" x2="${W - pad.r}" y2="${yy}" stroke="#e6e2da" stroke-width="1.5"/>
-      <text x="${pad.l - 8}" y="${Number(yy) + 5}" text-anchor="end" font-size="17" font-weight="700" fill="#333">${fmt(v, dec)}</text>`;
+      <text x="${pad.l - 8}" y="${Number(yy) + 5}" text-anchor="end" font-size="17" font-weight="700" fill="#333">${fmt(v, tickDec)}</text>`;
   }).join("");
+  // waardelabels: hele getallen vanaf 10 zonder decimalen; labels mogen elkaar niet overlappen
+  const kortW = v => (Number.isInteger(v) && Math.abs(v) >= 10) ? fmt(v, 0) : fmt(v, dec);
+  const dozen = [];
+  const botst = (b, i) => dozen.some(d => d.eigen !== i && b.x1 < d.x2 + 3 && b.x2 > d.x1 - 3 && b.y1 < d.y2 + 5 && b.y2 > d.y1 - 5);
+  punten.forEach((p, i) => dozen.push({ x1: x(i) - 9, x2: x(i) + 9, y1: y(p.waarde) - 9, y2: y(p.waarde) + 9, eigen: i }));
+  const plaats = punten.map((p, i) => {
+    const cx = x(i), cy = y(p.waarde), t = kortW(p.waarde), w = t.length * 10.5;
+    if (n > 10 && i !== last) return { t, ty: cy - 14, anker: "middle" };
+    let anker = "middle", x1 = cx - w / 2;
+    if (i === 0) { anker = "start"; x1 = cx + 8; } else if (i === last) { anker = "end"; x1 = cx - 2 - w; }
+    const opties = [cy - 14, cy + 30, cy - 36, cy - 58];
+    let ty = opties[0];
+    for (const o of opties) { if (o - 16 < 2 || o > pad.t + ih + 6) continue; const b = { x1, x2: x1 + w, y1: o - 17, y2: o + 2 }; if (!botst(b, i)) { ty = o; break; } }
+    dozen.push({ x1, x2: x1 + w, y1: ty - 17, y2: ty + 2 });
+    return { t, ty, anker };
+  });
   const pad2 = (n > 10);
   const stap = pad2 ? Math.ceil(n / 5) : 1;
   const lijn = punten.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.waarde).toFixed(1)).join(" ");
   const dots = punten.map((p, i) => {
     const cx = x(i), cy = y(p.waarde);
-    let anker = "middle", lx = cx;
-    if (i === 0) { anker = "start"; lx = cx + 8; } else if (i === last) { anker = "end"; lx = cx - 2; }
+    let lx = cx;
+    if (i === 0) lx = cx + 8; else if (i === last) lx = cx - 2;
+    const anker = plaats[i].anker;
     const toonWaarde = !pad2 || i === last;
     const toonLabel = !pad2 ? true : (i % stap === 0 || i === last);
     const ly = H - (!pad2 ? (i % 2 === 0 ? 44 : 18) : 28);
     return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${pad2 ? 5 : 8}" fill="#fff" stroke="${kleur}" stroke-width="3"/>
-      ${toonWaarde ? `<text x="${lx.toFixed(1)}" y="${(cy - 14).toFixed(1)}" text-anchor="${anker}" font-size="18" font-weight="800" fill="#161616">${esc(fmt(p.waarde, dec))}</text>` : ""}
+      ${toonWaarde ? `<text x="${lx.toFixed(1)}" y="${plaats[i].ty.toFixed(1)}" text-anchor="${anker}" font-size="18" font-weight="800" fill="#161616" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(plaats[i].t)}</text>` : ""}
       ${toonLabel ? `<text x="${cx.toFixed(1)}" y="${ly}" text-anchor="middle" font-size="16" font-weight="700" fill="#333">${esc(labelVan(p, o.labels))}</text>` : ""}`;
   }).join("");
   return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "Grafiek")}">
@@ -428,12 +453,13 @@ function lineChart(punten, o) {
 }
 
 /* ---------- secties (volgens het datamodel in CONTEXT.md) ---------- */
+const LEEG = `<p class="leeg">Nog geen gegevens.</p>`;
 function bronRegel(b) { return b ? `<div class="bron">Bron: ${esc(b)}</div>` : ""; }
 function puntEenheid(p, s) { return p.eenheid || s.eenheid || ""; }
 
 function sectieGrafiek(s, a) {
   const reeks = oplopend(s.reeks).filter(p => typeof p.waarde === "number").slice(-(s.maxPunten || 24));
-  if (!reeks.length) return `<div class="card"><h2>${esc(s.titel)}</h2><p class="note">Nog geen metingen.</p></div>`;
+  if (!reeks.length) return `<div class="card"><h2>${esc(s.titel)}</h2>${LEEG}</div>`;
   const laatste = reeks[reeks.length - 1];
   const eh = puntEenheid(laatste, s);
   let kop;
@@ -453,6 +479,8 @@ function sectieGrafiek(s, a) {
     ${lineChart(reeks, { kleur: a.kleur, min: s.as && s.as.min, max: s.as && s.as.max, decimalen: s.decimalen || 0, labels: s.labels, aria: s.titel + (DATA.voorbeeld ? ", verzonnen gegevens" : "") })}
     ${noot.trim() ? `<p class="note">${esc(noot.trim())}</p>` : ""}
     ${bronRegel(laatste.bron)}
+    <details class="alle"><summary>Alle metingen met bron (${reeks.length})</summary>${reeks.slice().reverse().map(p =>
+      `<div class="list-item"><div class="list-date">${esc(datumLang(p.datum))}: ${esc(waardeTxt(p.waarde, s.decimalen))}${esc(eenheidTxt(puntEenheid(p, s)))}</div>${bronRegel(p.bron)}</div>`).join("")}</details>
   </div>`;
 }
 function sectieLijst(s) {
@@ -460,34 +488,42 @@ function sectieLijst(s) {
   return `<div class="card"><h2>${esc(s.titel)}</h2>${items.map(p =>
     `<div class="list-item"><div class="list-date">${esc(datumLang(p.datum))}</div>
      <div class="list-title">${esc(waardeTxt(p.waarde))}${esc(eenheidTxt(puntEenheid(p, s)))}</div>
-     ${p.opmerking ? `<div class="list-txt">${esc(p.opmerking)}</div>` : ""}${bronRegel(p.bron)}</div>`).join("") || `<p class="note">Nog geen metingen.</p>`}</div>`;
+     ${p.opmerking ? `<div class="list-txt">${esc(p.opmerking)}</div>` : ""}${bronRegel(p.bron)}</div>`).join("") || LEEG}</div>`;
 }
 function sectieRijen(s) {
-  return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.rijen || []).map(r =>
-    `<div class="row"><div class="lbl">${esc(r.label)}</div><div class="val">${esc(r.waarde)}</div></div>`).join("")}</div>`;
+  const rijen = (s.rijen || []).filter(r => r && r.waarde !== "" && r.waarde != null);
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${rijen.map(r =>
+    `<div class="row"><div class="lbl">${esc(r.label)}</div><div class="val">${esc(r.waarde)}</div></div>`).join("") || LEEG}
+    ${rijen.length ? bronRegel(s.bron) : ""}</div>`;
 }
 function sectieWaarden(s) {
   const per = {};
   oplopend(s.items).forEach(p => { per[p.naam] = p; });
   const lijst = Object.keys(per).map(k => per[k]);
   const nieuwste = lijst.reduce((m, p) => (p.datum > m ? p.datum : m), "");
+  const datums = new Set(lijst.map(p => p.datum));
+  const perRij = datums.size > 1 || lijst.some(p => p.bron);
   return `<div class="card"><h2>${esc(s.titel)}</h2>${lijst.map(p =>
-    `<div class="row"><div class="lbl">${esc(p.naam)}</div><div class="val">${esc(waardeTxt(p.waarde))}${esc(eenheidTxt(p.eenheid))}</div></div>`).join("")}
-    ${nieuwste ? `<p class="note">Laatste meting: ${esc(datumLang(nieuwste))}.</p>` : ""}</div>`;
+    `<div class="row"><div class="lbl">${esc(p.naam)}</div><div class="val">${esc(waardeTxt(p.waarde))}${esc(eenheidTxt(p.eenheid))}</div>
+     ${perRij ? `<div class="row-sub bron">${p.datum ? esc(datumLang(p.datum)) : ""}${p.datum && p.bron ? " · " : ""}${p.bron ? "Bron: " + esc(p.bron) : ""}</div>` : ""}</div>`).join("") || LEEG}
+    ${!perRij && nieuwste ? `<p class="note">Laatste meting: ${esc(datumLang(nieuwste))}.</p>` : ""}</div>`;
 }
 function sectieMedicatie(s) {
   return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.items || []).map(m =>
-    `<div class="row"><div class="lbl">${esc(m.naam)}</div><div class="val">${esc([m.dosis, m.hoe].filter(Boolean).join(", "))}</div></div>`).join("")}
+    `<div class="row"><div class="lbl">${esc(m.naam)}</div><div class="val">${esc([m.dosis, m.hoe].filter(Boolean).join(", "))}</div>
+     ${m.sinds || m.bron ? `<div class="row-sub bron">${m.sinds ? "Sinds " + esc(datumLang(m.sinds)) : ""}${m.sinds && m.bron ? " · " : ""}${m.bron ? "Bron: " + esc(m.bron) : ""}</div>` : ""}</div>`).join("") || LEEG}
     ${s.toelichting ? `<p class="note">${esc(s.toelichting)}</p>` : ""}</div>`;
 }
 function sectieNotities(s) {
-  return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.regels || []).map(t => `<div class="list-item"><div class="list-txt">${esc(t)}</div></div>`).join("")}</div>`;
+  return `<div class="card"><h2>${esc(s.titel)}</h2>${(s.regels || []).map(t => typeof t === "string"
+    ? `<div class="list-item"><div class="list-txt">${esc(t)}</div></div>`
+    : `<div class="list-item"><div class="list-txt">${esc(t.tekst || "")}</div>${bronRegel(t.bron)}</div>`).join("") || LEEG}</div>`;
 }
 function lijstBrieven(items) {
   return aflopend(items).map(it => `<div class="list-item"><div class="list-date">${esc(datumLang(it.datum))}</div>
     <div class="list-title">${esc(it.titel)}</div><div class="list-txt">${esc(it.tekst)}</div>${bronRegel(it.bron)}</div>`).join("");
 }
-function sectieVerslagen(s) { return `<div class="card"><h2>${esc(s.titel)}</h2>${lijstBrieven(s.items)}</div>`; }
+function sectieVerslagen(s) { return `<div class="card"><h2>${esc(s.titel)}</h2>${lijstBrieven(s.items || []) || LEEG}</div>`; }
 
 function sectie(s, a) {
   switch (s.type) {
@@ -511,8 +547,7 @@ function acties(onderwerp) {
   <p class="note no-print">PDF: op de iPhone kies je in het afdrukvenster «Zet op iPhone» of «Bewaar als pdf». Delen opent het deelmenu van Apple (WhatsApp of mail). Op de computer zie je alleen een korte uitleg.</p>`;
 }
 function artsLink(b) {
-  const haar = b.geslacht === "v" ? "haar" : "zijn";
-  return `<button type="button" class="linkish" data-go="#/arts/${esc(b.id)}">Naar ${esc(b.rol)} ${esc(b.naam)} — bekijk ${haar} verslagen</button>`;
+  return `<button type="button" class="linkish" data-go="#/arts/${esc(b.id)}">Naar ${esc(b.rol)} ${esc(b.naam)} — bekijk ${bezit(b)} verslagen</button>`;
 }
 function printKop(titel) {
   return `<p class="print-only note" style="margin-bottom:0.8rem">Rapport – ${esc(titel)}${DATA.voorbeeld ? " – voorbeeld, alle gegevens zijn verzonnen" : ""}. Gemaakt op ${esc(datumLang(vandaagIso()))}.</p>`;
@@ -557,25 +592,26 @@ function schermAandoening(a) {
 }
 
 function schermArts(b) {
-  const wie = b.geslacht === "v" ? "haar" : "zijn";
+  const wie = bezit(b);
   const praktijk = b.soort === "praktijk";
   const afs = oplopend(b.afspraken);
   const v = volgendeAfspraak(b);
   const eerder = afs.filter(x => x.datum < vandaagIso()).reverse();
   let h = "";
   if (!praktijk) h += `<p class="intro">${esc(b.naam)} is je ${esc(b.rol.toLowerCase())}. Hier vind je ${wie} contactgegevens, de volgende afspraak en ${wie} brieven.</p>`;
-  h += `<div class="card"><h2>Contact${DATA.voorbeeld ? " (voorbeeld)" : ""}</h2>${(b.contact || []).map(l => `<div class="list-txt" style="margin:0.15rem 0">${esc(l)}</div>`).join("")}</div>`;
-  h += `<div class="card"><h2>Volgende afspraak</h2>` + (v
+  h += `<div class="card"><h2>Contact${DATA.voorbeeld ? " (voorbeeld)" : ""}</h2>${(b.contact || []).map(l => `<div class="list-txt" style="margin:0.15rem 0">${esc(l)}</div>`).join("") || LEEG}${(b.contact || []).length ? bronRegel(b.contactBron) : ""}</div>`;
+  if (!(praktijk && !afs.length)) h += `<div class="card"><h2>Volgende afspraak</h2>` + (v
     ? `<div class="value" style="font-size:1.35rem">${esc(afspraakTxt(v))}</div>
-       <p class="note">${praktijk ? esc(v.omschrijving || "") : (b.geslacht === "v" ? "De afspraak is bij haar op de polikliniek." : "De afspraak is op de polikliniek.")}</p>`
-    : `<p class="note" style="margin-top:0">Geen afspraak gepland.</p>`) + `</div>`;
-  if (eerder.length) h += `<div class="card"><h2>Eerdere afspraken</h2>${eerder.map(x => `<div class="list-item"><div class="list-date">${esc(afspraakTxt(x))}</div><div class="list-txt">${esc(x.omschrijving || "")}</div></div>`).join("")}</div>`;
+       <p class="note">${praktijk ? esc(v.omschrijving || "") : (b.geslacht === "v" ? "De afspraak is bij haar op de polikliniek." : "De afspraak is op de polikliniek.") + (v.omschrijving && !DATA.voorbeeld ? " " + esc(v.omschrijving) + "." : "")}</p>${DATA.voorbeeld ? "" : bronRegel(v.bron)}`
+    : `<p class="leeg">${DATA.voorbeeld ? "Geen afspraak gepland." : "Nog geen gegevens over een volgende afspraak."}</p>`) + `</div>`;
+  if (eerder.length) h += `<div class="card"><h2>Eerdere afspraken</h2>${eerder.map(x => `<div class="list-item"><div class="list-date">${esc(afspraakTxt(x))}</div><div class="list-txt">${esc(x.omschrijving || "")}</div>${DATA.voorbeeld ? "" : bronRegel(x.bron)}</div>`).join("")}</div>`;
   if ((b.medicijnen || []).length) h += `<div class="card"><h2>Huidige medicijnen</h2>${b.medicijnen.map(m =>
     `<div class="list-item"><div class="list-title">${esc(m.naam)} ${esc(m.dosis || "")}</div><div class="list-txt">${esc(m.hoe || "")}</div>
-     ${m.sinds ? `<div class="list-txt">vanaf ${esc(maandJaar(m.sinds))}</div>` : ""}</div>`).join("")}</div>`;
-  if ((b.oefeningen || []).length) h += `<div class="card"><h2>Oefeningen</h2>${b.oefeningen.map(o =>
-    `<div class="list-item"><div class="list-title">${esc(o.naam)}</div><div class="list-txt">${esc(o.hoe || "")}</div></div>`).join("")}</div>`;
+     ${m.sinds ? `<div class="list-txt">vanaf ${esc(maandJaar(m.sinds))}</div>` : ""}${DATA.voorbeeld ? "" : bronRegel(m.bron)}</div>`).join("")}</div>`;
+  if (Array.isArray(b.oefeningen)) h += `<div class="card"><h2>Oefeningen</h2>${b.oefeningen.map(o =>
+    `<div class="list-item"><div class="list-title">${esc(o.naam)}</div><div class="list-txt">${esc(o.hoe || "")}</div></div>`).join("") || LEEG}</div>`;
   if ((b.brieven || []).length) h += `<div class="card"><h2>Brieven en verslagen</h2>${lijstBrieven(b.brieven)}</div>`;
+  else if (!DATA.voorbeeld) h += `<div class="card"><h2>Brieven en verslagen</h2>${LEEG}</div>`;
   (b.aandoeningen || []).forEach(id => { const a = aandoening(id); if (a) h += `<button type="button" class="linkish" data-go="#/a/${esc(a.id)}" style="margin-bottom:0.5rem">Naar aandoening ${esc(a.naam)}</button>`; });
   if (praktijk && DATA.voorbeeld) h += `<p class="footer-note">Dit is voorbeeldinformatie, geen echt overzicht.</p>`;
   return h;
