@@ -1,7 +1,7 @@
 /* Service worker: alleen om de app (en het VERSLEUTELDE data.enc) offline beschikbaar te houden.
    Netwerk eerst, dan cache. Er wordt nooit ontsleutelde data opgeslagen. */
-const CACHE = 'pmh-v4';
-const BESTANDEN = ['./', 'index.html', 'manifest.json', 'data.enc', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'pmh-v5';
+const BESTANDEN = ['./', 'index.html', 'manifest.json', 'data.enc', 'apple-touch-icon-v2.png', 'icon-192-v2.png', 'icon-512-v2.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(BESTANDEN.map(f => c.add(f).catch(() => null)))).then(() => self.skipWaiting()));
