@@ -440,7 +440,7 @@ function lineChart(punten, o) {
     if (i === 0) lx = cx + 8; else if (i === last) lx = cx - 2;
     const anker = plaats[i].anker;
     const toonWaarde = !pad2 || i === last;
-    const toonLabel = !pad2 ? true : (i % stap === 0 || i === last);
+    const toonLabel = !pad2 ? true : (i === last || (i % stap === 0 && last - i >= stap));
     const ly = H - (!pad2 ? (i % 2 === 0 ? 44 : 18) : 28);
     return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${pad2 ? 5 : 8}" fill="#fff" stroke="${kleur}" stroke-width="3"/>
       ${toonWaarde ? `<text x="${lx.toFixed(1)}" y="${plaats[i].ty.toFixed(1)}" text-anchor="${anker}" font-size="18" font-weight="800" fill="#161616" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(plaats[i].t)}</text>` : ""}
